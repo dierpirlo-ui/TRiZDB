@@ -1,0 +1,71 @@
+CREATE VIEW dbo.View_SessionsToday AS
+SELECT 
+    dbo.Session.Id AS [Код сеанса],
+    dbo.Film.Name AS [Название фильма],
+    dbo.Hall.Cinema AS [Кинотеатр],
+    dbo.Hall.Number AS [Зал],
+    dbo.Session.Price AS [Цена],
+    FORMAT(dbo.Session.StartDate, 'HH:mm') AS [Время начала],
+    FORMAT(DATEADD(minute, dbo.Film.Duration, dbo.Session.StartDate), 'HH:mm') AS [Время окончания],
+    dbo.Film.Duration AS [Длительность]
+FROM dbo.Session
+JOIN dbo.Film ON dbo.Session.FilmId = dbo.Film.Id
+JOIN dbo.Hall ON dbo.Session.HallId = dbo.Hall.Id
+WHERE CAST(dbo.Session.StartDate AS date) = CAST(GETDATE() AS date)
+  AND dbo.Session.StartDate > GETDATE();
+
+CREATE VIEW dbo.View_AllSessions AS
+SELECT 
+    dbo.Session.Id AS [Код сеанса],
+    dbo.Film.Name AS [Название фильма],
+    dbo.Hall.Cinema AS [Кинотеатр],
+    dbo.Hall.Number AS [Зал],
+    dbo.Session.Price AS [Цена],
+    dbo.Session.StartDate AS [Дата и время начала],
+    (CAST(dbo.Hall.RowsCount AS int) * CAST(dbo.Hall.SeatsCount AS int)) AS [Общее количество мест]
+FROM dbo.Session
+JOIN dbo.Film ON dbo.Session.FilmId = dbo.Film.Id
+JOIN dbo.Hall ON dbo.Session.HallId = dbo.Hall.Id;
+
+CREATE VIEW dbo.View_FilmInfo AS
+SELECT 
+    dbo.Film.Id AS [Код],
+    dbo.Film.Name AS [Название],
+    dbo.Film.ReleaseYear AS [Год выхода],
+    CONCAT_WS(' ', 
+        CAST(dbo.Film.Duration / 60 AS varchar), N'ч',
+        CAST(dbo.Film.Duration % 60 AS varchar), N'м') AS [Длительность],
+    STRING_AGG(dbo.Genre.Name, N', ') AS [Жанры],
+    dbo.Film.Description AS [Описание],
+    dbo.Film.RentalStart AS [Начало проката]
+FROM dbo.Film
+LEFT JOIN dbo.FilmGenre ON dbo.Film.Id = dbo.FilmGenre.FilmId
+LEFT JOIN dbo.Genre ON dbo.FilmGenre.GenreId = dbo.Genre.Id
+GROUP BY 
+    dbo.Film.Id, dbo.Film.Name, dbo.Film.ReleaseYear,
+    dbo.Film.Duration, dbo.Film.Description, dbo.Film.RentalStart;
+
+CREATE VIEW dbo.View_FilmsMonth AS
+SELECT *
+FROM dbo.View_FilmInfo
+WHERE [Начало проката] BETWEEN CAST(GETDATE() AS date)
+                          AND CAST(DATEADD(month, 1, GETDATE()) AS date);
+
+CREATE VIEW dbo.View_Only3DSessions AS
+SELECT 
+    dbo.Session.Id AS [Код],
+    dbo.Session.FilmId AS [Код фильма],
+    dbo.Session.HallId AS [Код зала],
+    dbo.Session.Price AS [Цена],
+    dbo.Session.StartDate AS [Дата и время начала],
+    dbo.Session.Is3D AS [3D]
+FROM dbo.Session
+WHERE dbo.Session.Is3D = 1
+WITH CHECK OPTION;
+
+
+INSERT INTO dbo.View_Only3DSessions (FilmId, HallId, Price, StartDate, Is3D)
+VALUES (1, 1, 300, DATEADD(hour, 5, GETDATE()), 1);
+
+INSERT INTO dbo.View_Only3DSessions (FilmId, HallId, Price, StartDate, Is3D)
+VALUES (1, 1, 300, DATEADD(hour, 6, GETDATE()), 0);
