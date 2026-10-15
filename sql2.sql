@@ -47,7 +47,7 @@ SELECT * FROM dbo.GetFilmsByGenre(N'Фантастика');
 
 //5.3
 CREATE PROCEDURE dbo.AddTicket
-    @Phone CHAR(10),
+    @Phone CHAR(15),
     @SessionId INT,
     @Row TINYINT,
     @Seat TINYINT,
@@ -60,12 +60,6 @@ BEGIN
     FROM dbo.Visitor
     WHERE dbo.Visitor.Phone = @Phone;
 
-    IF @VisitorId IS NULL
-    BEGIN
-        RAISERROR('Посетитель с таким телефоном не найден', 16, 1);
-        RETURN;
-    END
-
     INSERT INTO dbo.Ticket (VisitorId, SessionId, [Row], Seat)
     VALUES (@VisitorId, @SessionId, @Row, @Seat);
 
@@ -74,7 +68,7 @@ END;
 
 DECLARE @NewTicketId INT;
 EXEC dbo.AddTicket 
-    @Phone = '9991234567',
+    @Phone = '79991234567',
     @SessionId = 3,
     @Row = 7,
     @Seat = 12,
