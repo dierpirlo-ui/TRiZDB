@@ -1,0 +1,46 @@
+Что протестировать для отчёта (кратко, по пунктам)
+5.1 — Создание
+
+Выполнить скрипт → проверить, что user1–user4 появились в Безопасность → Пользователи.
+
+Проверить, что логин ispp3113 создан (Безопасность → Имена для входа).
+
+Проверить, что isppLogin132 добавлен в роль securityadmin (свойства логина → Роли сервера).
+
+5.2 — Роли через процедуры
+
+Под login1 (user1): SELECT, INSERT, UPDATE, DELETE по любой таблице → всё работает (db_owner).
+
+Под login2 (user2): SELECT работает, INSERT работает (db_datawriter).
+
+После sp_droprolemember 'db_datawriter','user2' → под login2 INSERT/UPDATE/DELETE падают с ошибкой 229, SELECT работает.
+
+Скриншот окна назначения прав в SSMS для user1 и user2.
+
+5.3 — GRANT/DENY
+
+Под login3 (user3): INSERT и DELETE в Билеты работают; SELECT — нет.
+
+Под login4 (user4): SELECT Посетители работает; UPDATE(имя) и UPDATE(email) работают; UPDATE другого столбца — ошибка.
+
+Под login2 (user2): SELECT из Посетители → ошибка 229 (DENY).
+
+Под login4 (user4): UPDATE(имя) → ошибка 229 (DENY), UPDATE(email) — работает.
+
+Скриншот окна назначения прав в SSMS для user3 и user4.
+
+5.4 — Цикл
+
+Проверить, что reader1–reader4 созданы.
+
+Под reader1: SELECT по таблицам работает, INSERT/UPDATE/DELETE — ошибка 229.
+
+5.5 — Шифрование
+
+После INSERT в PW4Users → EncryptedPassword заполнен (не NULL), длина 32 байта.
+
+Запрос проверки (5.5.3): с верным паролем возвращает строку, с неверным — пусто.
+
+Триггер: INSERT без указания хэша → хэш появился; UPDATE пароля → хэш изменился.
+
+Сравнить: HASHBYTES('SHA2_256','Password') совпадает с сохранённым значением.
